@@ -1,0 +1,9 @@
+/target
+/dist
+/git
+/data
+/.tmp
+/GitLite.exe
+_fetch.log
+/_*.log
+.env

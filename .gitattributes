@@ -1,0 +1,14 @@
+# 换行符策略：Windows 上 core.autocrlf=true 时，脚本若被转成 CRLF 会直接跑不起来
+# （bash 报 $'\r': command not found），因此对脚本强制 LF。
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.ps1   text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# 二进制与产物不参与换行转换
+*.exe   binary
+*.AppImage binary
+*.png   binary
+*.ico   binary

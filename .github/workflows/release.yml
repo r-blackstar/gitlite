@@ -6,6 +6,10 @@ name: release
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths:
+      - 'Cargo.toml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
       tag:
@@ -38,7 +42,13 @@ jobs:
       - name: Package exe
         shell: bash
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          fi
           VER="${TAG#v}"
           cp target/release/gitlite.exe "GitLite-${VER}-windows-x86_64.exe"
           echo "TAG=${TAG}" >> "$GITHUB_ENV"

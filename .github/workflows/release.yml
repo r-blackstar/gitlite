@@ -1,0 +1,59 @@
+name: release
+
+# 打 tag（v*）推到 GitHub 时自动构建并发布 Release；也可手动指定 tag 触发。
+# Gitea 侧不跑此 workflow（Gitea 读 .gitea/workflows）；Gitea 的 Release 仍由 scripts/release.sh 本地发布。
+# Gitea push-mirror 把 tag 同步到 GitHub 后，本 workflow 自动运行，补齐 GitHub 侧 Release。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发版的 tag（如 v2.3.1）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build (release)
+        run: cargo build --release
+
+      - name: Package exe
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          cp target/release/gitlite.exe "GitLite-${VER}-windows-x86_64.exe"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "ASSET=GitLite-${VER}-windows-x86_64.exe" >> "$GITHUB_ENV"
+
+      - name: Create / update Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES="docs/RELEASE-${TAG}.md"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          elif [ -f "$NOTES" ]; then
+            gh release create "$TAG" "$ASSET" --title "GitLite ${TAG}" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" "$ASSET" --title "GitLite ${TAG}" --generate-notes
+          fi

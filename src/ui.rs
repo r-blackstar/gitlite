@@ -150,9 +150,36 @@ pub fn topbar(app: &mut App, ui: &mut egui::Ui) {
         });
 }
 
-/// 顶栏里的次要入口：纯文字 + 中性色，避免和推送/拉取抢视觉重心
+/// 设置页「复制给 agent」的指令块（与根 AGENTS.md / docs/AGENT-CLI.md 同源）。
+const AGENT_PROMPT: &str = "请用 GitLite 的命令行接口帮我管理仓库，不要操作图形界面。\nGitLite 可执行文件在：<GitLite.exe 的完整路径>\n目标仓库在：<仓库文件夹的完整路径>\n\n规则：\n1. 每条命令都加 --repo \"<仓库文件夹的完整路径>\" 和 --json，便于你解析结果。\n2. 先跑 status 看清分支 / 远程 / 改动文件，再决定下一步。\n3. 提交用 commit -m \"一句中文说明\"；默认提交全部改动，如只提交部分用 --files a,b。\n4. 提交后跑 push 推送；如落后先跑 pull。\n5. 任何一步失败（退出码非 0 或 json.ok=false），把 error 原文告诉我，不要自行重试破坏性操作。\n6. 不要在任何输出 / 文件里写入令牌或密码。\n\n常用命令：\n  <exe> status --repo \"<仓库>\" --json\n  <exe> log -n 20 --repo \"<仓库>\" --json\n  <exe> diff --file <相对路径> --repo \"<仓库>\" --json\n  <exe> commit -m \"说明\" --repo \"<仓库>\" --json\n  <exe> push --repo \"<仓库>\" --json\n  <exe> pull --repo \"<仓库>\" --json\n";
+
+/// 顶栏/访问条次要入口：中性描边小按钮（看得见、点得到，但不抢主操作重心）
 fn btn_faint(text: &str) -> egui::Button<'static> {
-    egui::Button::new(RichText::new(text.to_string()).size(12.0).color(t::MUTED)).frame(false)
+    egui::Button::new(RichText::new(text.to_string()).size(12.0).color(t::TEXT))
+        .fill(t::SURFACE)
+        .stroke(Stroke::new(1.0, t::BORDER_STRONG))
+        .corner_radius(CornerRadius::same(7))
+        .min_size(Vec2::new(56.0, 26.0))
+}
+
+/// 强调型次按钮（修改/编辑类）：蓝底描边，比中性按钮更显眼
+fn btn_outline(text: &str) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(text.to_string()).size(12.0).strong().color(t::PRIMARY_DEEP))
+        .fill(t::PRIMARY_SOFT)
+        .stroke(Stroke::new(1.0, Color32::from_rgb(0xC5, 0xD9, 0xFD)))
+        .corner_radius(CornerRadius::same(7))
+        .min_size(Vec2::new(56.0, 26.0))
+}
+
+/// 状态 chip：带底色的只读标签（凭据/远程状态一眼可辨）
+fn chip(ui: &mut Ui, text: &str, fg: Color32, bg: Color32) -> egui::Response {
+    let label = egui::Label::new(RichText::new(text).size(12.0).strong().color(fg));
+    egui::Frame::new()
+        .fill(bg)
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(Margin::symmetric(8, 4))
+        .show(ui, |ui| ui.add(label))
+        .inner
 }
 
 /// 分支菜单：切换分支 / 新建并切换。紧跟仓库名，回答「我在哪条分支上」。
@@ -1099,7 +1126,7 @@ fn access_strip(app: &mut App, ui: &mut egui::Ui) {
         None => "还没有远程地址；先点左侧「填写地址」关联远程仓库".to_string(),
     };
     egui::Panel::top("access_strip")
-        .exact_size(40.0)
+        .exact_size(46.0)
         .show_separator_line(false)
         .frame(egui::Frame::new().fill(t::SURFACE).inner_margin(Margin { left: 16, right: 16, top: 0, bottom: 0 }))
         .show(ui, |ui| {
@@ -1127,7 +1154,7 @@ fn access_strip(app: &mut App, ui: &mut egui::Ui) {
                             hover.push_str(&format!("\n凭据助手：{h}"));
                         }
                         lab.on_hover_text(hover);
-                        if ui.add(egui::Button::new(RichText::new("修改").size(10.5)).frame(false)).clicked() {
+                        if ui.add(btn_outline("修改")).clicked() {
                             app.open_remote_dialog();
                         }
                     }
@@ -1135,9 +1162,12 @@ fn access_strip(app: &mut App, ui: &mut egui::Ui) {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("未关联远程仓库 — 点这里填写地址").size(11.0).color(t::DANGER),
+                                    RichText::new("未关联远程仓库 — 点这里填写地址").size(12.0).strong().color(t::DANGER),
                                 )
-                                .frame(false),
+                                .fill(t::DANGER_SOFT)
+                                .stroke(Stroke::new(1.0, Color32::from_rgb(0xF3, 0xC9, 0xC9)))
+                                .corner_radius(CornerRadius::same(7))
+                                .min_size(Vec2::new(0.0, 26.0)),
                             )
                             .clicked()
                         {
@@ -1158,19 +1188,31 @@ fn access_strip(app: &mut App, ui: &mut egui::Ui) {
                 // ── 凭据（靠右）
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if saved {
-                        if ui.add(egui::Button::new(RichText::new("清除").size(10.5)).frame(false)).clicked() {
+                        if ui.add(btn_faint("清除")).clicked() {
                             app.clear_cred();
                         }
-                        ui.label(RichText::new("已保存登录信息").size(11.0).color(t::SUCCESS))
-                            .on_hover_text(cred_hover.clone());
-                    } else {
-                        if ui.add(egui::Button::new(RichText::new("登录").size(10.5)).frame(false)).clicked() {
+                        ui.add_space(4.0);
+                        if ui.add(btn_outline("修改")).on_hover_text("重新登录 / 换账号").clicked() {
                             app.open_cred_dialog();
                         }
-                        ui.label(RichText::new("凭据未保存").size(11.0).color(t::FAINT))
+                        ui.add_space(4.0);
+                        chip(ui, "已保存登录信息", t::SUCCESS, t::SUCCESS_SOFT)
+                            .on_hover_text(cred_hover.clone());
+                    } else {
+                        let login = egui::Button::new(RichText::new("登录").size(12.5).strong().color(Color32::WHITE))
+                            .fill(t::PRIMARY)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(CornerRadius::same(7))
+                            .min_size(Vec2::new(64.0, 28.0));
+                        if ui.add(login).clicked() {
+                            app.open_cred_dialog();
+                        }
+                        ui.add_space(4.0);
+                        chip(ui, "凭据未保存", t::WARN, t::WARN_SOFT)
                             .on_hover_text(cred_hover.clone());
                     }
-                    ui.label(RichText::new("凭据").size(11.0).color(t::MUTED));
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("凭据").size(12.0).color(t::MUTED));
                     // 地址内嵌用户名与保存账号不一致 → 警示图标（3-9），详情进 hover
                     if let (Some(raw), Some(me)) = (remote.as_deref(), app.cred_user_now.clone()) {
                         if let Some(u) = git::remote_user(raw) {
@@ -1779,7 +1821,44 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                 .size(10.0)
                 .color(t::FAINT),
             );
-            ui.add_space(12.0);
+            ui.add_space(6.0);
+            // Agent 操作提示：打开设置即可看到并一键复制给 agent（新人不用翻文档）
+            egui::CollapsingHeader::new(
+                RichText::new("Agent 操作提示（复制给 agent）").size(12.5).strong().color(t::TEXT),
+            )
+            .default_open(true)
+            .show(ui, |ui| {
+                let mut prompt = AGENT_PROMPT.to_string();
+                egui::ScrollArea::vertical()
+                    .max_height(130.0)
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::TextEdit::multiline(&mut prompt)
+                                .interactive(false)
+                                .desired_rows(6)
+                                .desired_width(ui.available_width())
+                                .margin(Margin::symmetric(8, 6)),
+                        );
+                    });
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let copy = egui::Button::new(RichText::new("复制指令").size(12.5).strong().color(Color32::WHITE))
+                        .fill(t::PRIMARY)
+                        .stroke(Stroke::NONE)
+                        .corner_radius(CornerRadius::same(7))
+                        .min_size(Vec2::new(110.0, 30.0));
+                    if ui.add(copy).clicked() {
+                        ctx.copy_text(prompt.clone());
+                        app.toast_ok("已复制 agent 指令");
+                    }
+                    ui.label(
+                        RichText::new("补上 exe 与仓库路径后整段发给 agent；详见 docs/AGENT-CLI.md")
+                            .size(10.5)
+                            .color(t::FAINT),
+                    );
+                });
+            });
+            ui.add_space(8.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let btn = egui::Button::new(RichText::new("保存").size(13.5).color(Color32::WHITE).strong())
                     .fill(t::PRIMARY)

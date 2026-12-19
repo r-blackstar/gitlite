@@ -47,6 +47,8 @@
 | 4 | 历史详情（文件清单） | [04-history-detail-files.png](accept-v2.3/04-history-detail-files.png) | 「改动了 N 个文件」清单 + 行号高亮 diff | ✅ |
 | 5 | 最小窗口 780×520 | [05-narrow-780.png](accept-v2.3/05-narrow-780.png) | 底部动作栏/侧栏/工作区完整不互挤 | ✅ |
 | 6 | v2.3.1 底部栏（宽窗） | [06-bottombar-v231.png](accept-v2.3/06-bottombar-v231.png) | 加高留白不挤压；提交/拉取/推送同高加大；推送蓝底醒目 | ✅ |
+| 7 | v2.3.2 设置页 agent 提示 | [07-settings-agent.png](accept-v2.3/07-settings-agent.png) | 打开设置即见指令块+「复制指令」；限高滚动不超窗；保存可见 | ✅ |
+| 8 | v2.3.2 访问条/顶栏 | [08-access-strip.png](accept-v2.3/08-access-strip.png) | 凭据未保存=琥珀 chip+蓝底登录；未关联远程=红底醒目；顶栏描边按钮 | ✅ |
 
 ## 四、边界与未验证
 

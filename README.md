@@ -12,6 +12,33 @@ GitLite 把 Git 的日常操作收敛为三个动作：**选择仓库文件夹 �
 - **无黑箱**：每一次 git 调用的完整命令与原始输出都记录在「运行记录」中，可逐条核对。
 - **克制的功能面**：只做日常必需（提交 / 历史 / 分支 / 拉取 / 推送 / 冲突提示），不暴露 rebase / stash / submodule 等高级概念。
 
+## Agent / 脚本操作（复制即用）
+
+新人或 agent 不必翻文档：把下面这段话补上两个路径后**整段复制给 agent** 即可开始操作。
+agent 标准入口为仓库根 [AGENTS.md](AGENTS.md)，完整说明见 [docs/AGENT-CLI.md](docs/AGENT-CLI.md)。
+
+```
+请用 GitLite 的命令行接口帮我管理仓库，不要操作图形界面。
+GitLite 可执行文件在：<GitLite.exe 的完整路径>
+目标仓库在：<仓库文件夹的完整路径>
+
+规则：
+1. 每条命令都加 --repo "<仓库文件夹的完整路径>" 和 --json，便于你解析结果。
+2. 先跑 status 看清分支 / 远程 / 改动文件，再决定下一步。
+3. 提交用 commit -m "一句中文说明"；默认提交全部改动，如只提交部分用 --files a,b。
+4. 提交后跑 push 推送；如落后先跑 pull。
+5. 任何一步失败（退出码非 0 或 json.ok=false），把 error 原文告诉我，不要自行重试破坏性操作。
+6. 不要在任何输出 / 文件里写入令牌或密码。
+
+常用命令：
+  <exe> status --repo "<仓库>" --json
+  <exe> log -n 20 --repo "<仓库>" --json
+  <exe> diff --file <相对路径> --repo "<仓库>" --json
+  <exe> commit -m "说明" --repo "<仓库>" --json
+  <exe> push --repo "<仓库>" --json
+  <exe> pull --repo "<仓库>" --json
+```
+
 ## 特性
 
 - **更改 / 历史双视图**：更改视图列出未提交文件并勾选入本次提交；历史视图浏览提交记录。

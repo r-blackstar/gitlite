@@ -46,6 +46,7 @@
 | 3 | 历史列表（带统计） | [03-history-list-stats.png](accept-v2.3/03-history-list-stats.png) | 每条提交显示 +增 −删 · N 文件，不点进去也知变了什么 | ✅ |
 | 4 | 历史详情（文件清单） | [04-history-detail-files.png](accept-v2.3/04-history-detail-files.png) | 「改动了 N 个文件」清单 + 行号高亮 diff | ✅ |
 | 5 | 最小窗口 780×520 | [05-narrow-780.png](accept-v2.3/05-narrow-780.png) | 底部动作栏/侧栏/工作区完整不互挤 | ✅ |
+| 6 | v2.3.1 底部栏（宽窗） | [06-bottombar-v231.png](accept-v2.3/06-bottombar-v231.png) | 加高留白不挤压；提交/拉取/推送同高加大；推送蓝底醒目 | ✅ |
 
 ## 四、边界与未验证
 

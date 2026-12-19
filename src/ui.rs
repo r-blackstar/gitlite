@@ -93,14 +93,6 @@ fn brand(ui: &mut Ui, size: f32) {
     p.text(rect.center(), Align2::CENTER_CENTER, "G", FontId::proportional(size * 0.62), Color32::WHITE);
 }
 
-fn soft_btn(ui: &mut Ui, text: &str) -> egui::Response {
-    let btn = egui::Button::new(RichText::new(text).size(12.5).color(t::TEXT))
-        .fill(t::SURFACE)
-        .stroke(Stroke::new(1.0, t::BORDER))
-        .corner_radius(CornerRadius::same(8));
-    ui.add(btn)
-}
-
 /// 导航标题下的一条细线：把「更改 / 历史」导航与下方列表分隔开
 fn hairline(ui: &mut Ui) {
     let y = ui.cursor().top() + 3.0;
@@ -212,7 +204,8 @@ fn branch_menu(app: &mut App, ui: &mut Ui) {
     }
 }
 
-/// 拉取 / 推送：同步类主操作。v2.3 起放在底部动作栏（左→右：拉取、推送），带领先/落后计数。
+/// 拉取 / 推送：同步类主操作，底部动作栏内（左→右：拉取、推送），带领先/落后计数。
+/// v2.3.1：与提交按钮同高（38pt）、够大够点；推送用蓝底强调（它是「把成果交出去」的关键一步）。
 fn sync_actions(app: &mut App, ui: &mut Ui) {
     let (ahead, behind) = match &app.repo {
         Some(r) => (r.snap.ahead, r.snap.behind),
@@ -220,11 +213,21 @@ fn sync_actions(app: &mut App, ui: &mut Ui) {
     };
     let pull_label = if behind > 0 { format!("拉取 {behind}") } else { "拉取".to_string() };
     let push_label = if ahead > 0 { format!("推送 {ahead}") } else { "推送".to_string() };
-    if soft_btn(ui, &pull_label).on_hover_text("把远程更新拿下来").clicked() {
+    let pull = egui::Button::new(RichText::new(pull_label).size(13.0).color(t::TEXT))
+        .fill(t::SURFACE)
+        .stroke(Stroke::new(1.0, t::BORDER))
+        .corner_radius(CornerRadius::same(9))
+        .min_size(Vec2::new(110.0, 38.0));
+    if ui.add(pull).on_hover_text("把远程更新拿下来").clicked() {
         app.do_pull();
     }
-    ui.add_space(6.0);
-    if soft_btn(ui, &push_label).on_hover_text("把本地提交传到远程仓库").clicked() {
+    ui.add_space(10.0);
+    let push = egui::Button::new(RichText::new(push_label).size(13.0).strong().color(t::PRIMARY_DEEP))
+        .fill(t::PRIMARY_SOFT)
+        .stroke(Stroke::new(1.0, Color32::from_rgb(0xC5, 0xD9, 0xFD)))
+        .corner_radius(CornerRadius::same(9))
+        .min_size(Vec2::new(120.0, 38.0));
+    if ui.add(push).on_hover_text("把本地提交传到远程仓库").clicked() {
         app.do_push();
     }
 }
@@ -759,9 +762,9 @@ pub fn repo(app: &mut App, ui: &mut egui::Ui) {
     // v2.3：整条动作链（写说明→提交→拉取→推送）收进全宽底部动作栏，
     // 不再分散在顶栏与侧栏两处；侧栏只留列表，主区只留 diff。
     egui::Panel::bottom("actionbar")
-        .exact_size(100.0)
+        .exact_size(124.0)
         .show_separator_line(false)
-        .frame(egui::Frame::new().fill(t::SURFACE).inner_margin(Margin { left: 14, right: 14, top: 8, bottom: 8 }))
+        .frame(egui::Frame::new().fill(t::SURFACE).inner_margin(Margin { left: 16, right: 16, top: 10, bottom: 10 }))
         .show(ui, |ui| action_bar(app, ui));
 
     // v2.2：只有一栏侧栏 + 主工作区，彻底消除 v2.1 三栏互挤（DEFECTS R-P2）。
@@ -958,8 +961,8 @@ fn file_row(app: &mut App, ui: &mut Ui, f: &crate::model::FileChange) {
     }
 }
 
-/// 全宽底部动作栏（v2.3）：写说明 → 提交 → 拉取 → 推送 一条链全在底部，趁手。
-/// 第一行多行说明输入；第二行提交主按钮 + 拉取/推送 + 勾选计数提示。
+/// 全宽底部动作栏（v2.3.1 加大留白与按钮）：写说明 → 提交 → 拉取 → 推送 一条链全在底部。
+/// 第一行多行说明输入；第二行三个同高(38pt)大按钮 + 勾选计数提示，互不挤压。
 fn action_bar(app: &mut App, ui: &mut Ui) {
     ui.set_width(ui.available_width());
     let w = ui.available_width();
@@ -967,10 +970,11 @@ fn action_bar(app: &mut App, ui: &mut Ui) {
         .hint_text("写一句这次改了什么，例如：修复登录按钮点了没反应")
         .desired_rows(2)
         .desired_width(w)
-        .margin(Margin::symmetric(8, 6));
+        .margin(Margin::symmetric(10, 8));
     ui.add(te);
-    ui.add_space(6.0);
+    ui.add_space(8.0);
     ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 10.0;
         let n = app.selected.len();
         let label = if n == 0 { "提交".to_string() } else { format!("提交 {} 个文件", n) };
         let enabled = n > 0 && !app.msg.trim().is_empty();
@@ -978,14 +982,13 @@ fn action_bar(app: &mut App, ui: &mut Ui) {
             .fill(if enabled { t::PRIMARY } else { t::BORDER_STRONG })
             .stroke(Stroke::NONE)
             .corner_radius(CornerRadius::same(9))
-            .min_size(Vec2::new(150.0, 32.0));
+            .min_size(Vec2::new(190.0, 38.0));
         if ui.add(btn).clicked() && enabled {
             app.do_commit();
         }
-        ui.add_space(8.0);
         sync_actions(app, ui);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(format!("已勾选 {} 个文件 · Ctrl+Enter 提交", n)).size(10.5).color(t::FAINT));
+            ui.label(RichText::new(format!("已勾选 {} 个文件 · Ctrl+Enter 提交", n)).size(11.0).color(t::FAINT));
         });
     });
 }

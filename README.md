@@ -108,6 +108,6 @@ Windows 便携包与 Linux AppImage 的打包脚本见 `scripts/`。
 
 ## 许可
 
-MIT
+MITNC-1.0（MIT + No Claude）：在 MIT 授权基础上，明确排除 Anthropic / Claude 及其关联方的访问、使用与训练（见 [LICENSE](LICENSE)，文本源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

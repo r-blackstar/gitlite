@@ -108,6 +108,6 @@ Windows 便携包与 Linux AppImage 的打包脚本见 `scripts/`。
 
 ## 许可
 
-![License](https://img.shields.io/badge/License-MITNC--1.0-red.svg)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
